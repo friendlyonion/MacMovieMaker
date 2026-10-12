@@ -42,6 +42,8 @@ import {
   ALL_EXTS,
   extOf,
   kindFor,
+  cleanFrameT,
+  selectSeekT,
 } from "./clipops.js";
 import {
   TRANSITIONS,
@@ -754,18 +756,13 @@ function playhead() {
   return { clip: from, local: loc.localA };
 }
 
-/** First fully-visible frame of a segment (past its transition, if any). */
-function cleanFrameT(seg) {
-  return seg.x ? seg.x.end : seg.bodyStart;
-}
-
 function selectClip(id) {
   selectedId = id;
   selectedAudioId = null;
   const clip = selectedClip();
   if (clip) {
     const seg = segOfClip(id);
-    if (seg) T = cleanFrameT(seg);
+    if (seg) T = selectSeekT(clip, seg);
   }
   syncSelectionUI();
 }

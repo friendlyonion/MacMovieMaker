@@ -267,6 +267,17 @@ export function locAtT(layout, clipsById, T) {
   return { type: "empty" }; // unreachable
 }
 
+/** First fully-visible frame of a segment (past its transition, if any). */
+export function cleanFrameT(seg) {
+  return seg.x ? seg.x.end : seg.bodyStart;
+}
+
+/** Park point when a clip is selected: photos start at the segment's first
+    frame so playback includes the transition; other clips park past it. */
+export function selectSeekT(clip, seg) {
+  return clip.kind === "image" ? seg.bodyStart : cleanFrameT(seg);
+}
+
 /** Bounded snapshot undo/redo stack. States must be structured-cloneable. */
 export class History {
   constructor(limit = 50) {
