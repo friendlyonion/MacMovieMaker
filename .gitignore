@@ -8,3 +8,4 @@ tests/
 scripts/
 *.mmproj
 /*.png
+AGENTS.md
