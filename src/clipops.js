@@ -8,6 +8,20 @@ export const SPLIT_MARGIN = 0.05; // playhead must clear clip edges by this much
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
+/* ---------------- media intake: filename -> clip kind for drops and picker.
+   kindFor returns null for anything unrecognized so the UI can report the
+   drop instead of silently swallowing it. */
+export const VIDEO_EXTS = new Set(["mp4", "mov", "m4v", "mkv", "avi", "wmv", "mpg", "mpeg", "webm", "3gp"]);
+export const IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"]);
+export const ALL_EXTS = [...VIDEO_EXTS, ...IMAGE_EXTS];
+export const extOf = (name) => (name.split(".").pop() || "").toLowerCase();
+export function kindFor(name) {
+  const ext = extOf(name);
+  if (VIDEO_EXTS.has(ext)) return "video";
+  if (IMAGE_EXTS.has(ext)) return "image";
+  return null;
+}
+
 export function createClip({ id, name, kind, url, duration, thumb = null, playable = true }) {
   const d = Math.max(0, duration || 0);
   return {

@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "node --test tests/clipops.test.mjs tests/gallery.test.mjs tests/render.test.mjs tests/effects.test.mjs tests/textanim.test.mjs tests/media-cors.test.mjs tests/audio.test.mjs tests/automovie.test.mjs tests/wiring.test.mjs tests/export.test.mjs tests/project.test.mjs"
+    "test": "node --test tests/intake.test.mjs tests/clipops.test.mjs tests/gallery.test.mjs tests/render.test.mjs tests/effects.test.mjs tests/textanim.test.mjs tests/media-cors.test.mjs tests/audio.test.mjs tests/automovie.test.mjs tests/wiring.test.mjs tests/export.test.mjs tests/project.test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

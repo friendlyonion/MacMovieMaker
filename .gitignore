@@ -6,3 +6,5 @@ src-tauri/target/
 screenshots/
 tests/
 scripts/
+*.mmproj
+/*.png

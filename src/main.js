@@ -37,6 +37,11 @@ import {
   packTimelineRows,
   extendRowsToTotal,
   mediaSrcStale,
+  VIDEO_EXTS,
+  IMAGE_EXTS,
+  ALL_EXTS,
+  extOf,
+  kindFor,
 } from "./clipops.js";
 import {
   TRANSITIONS,
@@ -162,9 +167,7 @@ function injectIcons(root = document) {
 }
 
 /* ---------------------------------------------------------------- state */
-const VIDEO_EXTS = new Set(["mp4", "mov", "m4v", "mkv", "avi", "wmv", "mpg", "mpeg", "webm", "3gp"]);
-const IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "bmp", "gif", "tif", "tiff", "webp", "heic", "heif"]);
-const ALL_EXTS = [...VIDEO_EXTS, ...IMAGE_EXTS];
+// VIDEO_EXTS / IMAGE_EXTS / kindFor live in clipops.js (unit-tested).
 
 let clips = [];
 let nextId = 1;
@@ -264,7 +267,6 @@ const selectedClip = () => clips.find((c) => c.id === selectedId) ?? null;
 const clipsById = () => new Map(clips.map((c) => [c.id, c]));
 const segOfClip = (id) => layout.segments.find((s) => s.clipId === id) ?? null;
 const clipIndex = (id) => clips.findIndex((c) => c.id === id);
-const extOf = (name) => (name.split(".").pop() || "").toLowerCase();
 const snapshotState = () => ({
   clips, selectedId, nextId,
   audioClips, selectedAudioId, nextAudioId, emphasis, aspect,
@@ -292,13 +294,6 @@ function toSrc(pathOrFile) {
 function nameOf(pathOrFile) {
   if (typeof pathOrFile === "string") return pathOrFile.split("/").pop() || pathOrFile;
   return pathOrFile.name;
-}
-
-function kindFor(name) {
-  const ext = extOf(name);
-  if (VIDEO_EXTS.has(ext)) return "video";
-  if (IMAGE_EXTS.has(ext)) return "image";
-  return null;
 }
 
 async function probeVideo(url) {
@@ -420,10 +415,11 @@ function regenThumb(clip, atTime = clip.in) {
 
 async function addSources(sources) {
   const fresh = [];
+  const skipped = [];
   for (const s of sources) {
     const name = nameOf(s);
     const kind = kindFor(name);
-    if (!kind) continue;
+    if (!kind) { skipped.push(name); continue; }
     const url = toSrc(s);
     let clip;
     if (kind === "video") {
@@ -442,6 +438,11 @@ async function addSources(sources) {
   renderStrip();
   if (selectedId == null && clips.length > 0) selectClip(clips[0].id);
   else updateStatus();
+  if (skipped.length) {
+    const shown = skipped.slice(0, 3).join(", ");
+    const more = skipped.length > 3 ? ` and ${skipped.length - 3} more` : "";
+    hint(`Skipped ${skipped.length === 1 ? `\u201c${shown}\u201d` : `${shown}${more}`}: unsupported file type \u2014 drop videos or photos.`);
+  }
   return fresh;
 }
 
@@ -3852,9 +3853,17 @@ function wireEvents() {
   if (isTauri) {
     getCurrentWebviewWindow().onDragDropEvent((event) => {
       const { type, paths } = event.payload;
-      if (type === "drop" && paths?.length) {
+      if (type === "drop") {
         els.boardPane.classList.remove("dragging");
-        addSources(paths);
+        if (paths?.length) {
+          addSources(paths).catch((err) => {
+            console.error("addSources failed for drop", err);
+            hint("Couldn't add those files \u2014 try again.");
+          });
+        } else {
+          // Drags from Photos, browsers, etc. carry no file paths.
+          hint("Couldn't read that drop \u2014 drag video or photo files from Finder.");
+        }
       } else {
         els.boardPane.classList.toggle("dragging", type !== "leave");
       }
@@ -3872,7 +3881,10 @@ function wireEvents() {
     els.boardPane.addEventListener("drop", (e) => {
       els.boardPane.classList.remove("dragging");
       const files = [...(e.dataTransfer.files || [])];
-      if (files.length) { e.preventDefault(); addSources(files); }
+      if (files.length) {
+        e.preventDefault();
+        addSources(files).catch(() => hint("Couldn't add those files \u2014 try again."));
+      }
     });
   }
 
